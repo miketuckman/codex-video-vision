@@ -2,73 +2,97 @@
   <img src="./assets/hero.avif" alt="claude-video-vision" width="100%" />
 </p>
 
-# Claude Code Video Vision
+# Codex Video Vision
 
-Give Claude the ability to **watch and understand videos**.
+Give Codex the ability to **watch and understand videos**.
 
-A Claude Code plugin that extracts frames via ffmpeg and processes audio via multiple backends (Gemini API, local Whisper, or OpenAI API). Claude receives frames as images and audio transcription with timestamps — the plugin is a **perception layer**, not an interpretation layer.
+A Codex-ready fork of `claude-video-vision`. It extracts frames via ffmpeg and processes audio via multiple backends (Gemini API, local Whisper, or OpenAI API). Codex receives frames as images plus audio transcription with timestamps — the plugin is a **perception layer**, not an interpretation layer.
 
 ## Features
 
-- **Multimodal perception** — Claude sees video frames directly and reads audio transcriptions with timestamps
+- **Multimodal perception** — Codex sees video frames directly and reads audio transcriptions with timestamps
 - **Flexible backends** — Choose between cloud APIs or fully local processing
-- **Adaptive extraction** — Claude adjusts fps, time range, and resolution based on your question
+- **Adaptive extraction** — Codex adjusts fps, time range, and resolution based on your question
 - **Auto-installation** — Whisper models download automatically on first use
-- **Interactive setup wizard** — `/setup-video-vision` walks you through configuration
+- **Codex skill workflow** — `video-perception` guides frame extraction, analysis, and drill-down
 
 ## Quick Start
 
-### 1. Install the plugin
+### Codex local setup
 
-Inside Claude Code, run these commands **one at a time**:
-
-```
-/plugin marketplace add https://github.com/jordanrendric/claude-video-vision
-```
-
-Then:
-
-```
-/plugin install claude-video-vision
-```
-
-The MCP server will auto-install via `npx` from [npm](https://www.npmjs.com/package/claude-video-vision) on first use — no build step required.
-
-Alternative: local development
+Clone and build the fork:
 
 ```bash
-git clone https://github.com/jordanrendric/claude-video-vision.git
-claude --plugin-dir /path/to/claude-video-vision
+git clone https://github.com/miketuckman/codex-video-vision.git
+cd codex-video-vision/mcp-server
+npm ci
+npm run build
+npm test
 ```
 
-### 2. Configure
+Add the MCP server to `~/.codex/config.toml`:
 
-Inside Claude Code, run the interactive wizard:
-
+```toml
+[mcp_servers.codex-video-vision]
+command = "node"
+args = ["/absolute/path/to/codex-video-vision/mcp-server/dist/index.js"]
+cwd = "/absolute/path/to/codex-video-vision/mcp-server"
+startup_timeout_sec = 30
+tool_timeout_sec = 600
 ```
-/setup-video-vision
+
+Then copy or install the skill from `skills/video-perception/` into your Codex skills path, or install this repo as a local Codex plugin once plugin support is available in your environment.
+
+See [docs/codex.md](./docs/codex.md) for full Codex setup, verification, and recommended defaults.
+
+### npm fallback
+
+Until this fork publishes its own npm package, you can run the upstream MCP server directly:
+
+```bash
+npx -y claude-video-vision@latest
 ```
 
-It will walk you through backend selection, whisper configuration (if local), frame options, and dependency verification.
+Use this Codex config when you prefer the npm package over a local build:
+
+```toml
+[mcp_servers.codex-video-vision]
+command = "npx"
+args = ["-y", "claude-video-vision@latest"]
+startup_timeout_sec = 30
+tool_timeout_sec = 600
+```
+
+### Configure
+
+Use the `video_configure` MCP tool from Codex. Recommended first-pass local settings:
+
+```json
+{
+  "backend": "local",
+  "whisper_engine": "cpp",
+  "whisper_model": "auto",
+  "whisper_at": false,
+  "frame_mode": "images",
+  "frame_resolution": 512,
+  "default_fps": "auto",
+  "max_frames": 100,
+  "enable_index": false,
+  "session_max_age_days": 7
+}
+```
 
 ## Usage
 
-### Slash command
-
-```
-/watch-video path/to/video.mp4
-/watch-video tutorial.mp4 "what language is used in this tutorial?"
-```
-
 ### Conversational
 
-Just mention a video file — Claude will detect it:
+Just mention a video file — the Codex skill will guide the workflow:
 
 > "analyze this video for me: ~/Downloads/demo.mp4"
 >
 > "take a look at the first second of ~/videos/bug-report.mov"
 
-Claude adapts parameters automatically:
+Codex adapts parameters automatically:
 - "the first second" → extracts at original fps from `00:00:00` to `00:00:01`
 - "summarize this 1h lecture" → low fps, full duration
 - "what text is on screen at 1:30?" → high resolution, narrow time window
@@ -81,15 +105,15 @@ Claude adapts parameters automatically:
 | **Local (Whisper)** | `whisper.cpp` or Python `openai-whisper` | Free, fully offline | `brew install whisper-cpp` + auto model download |
 | **OpenAI API** | OpenAI Whisper API | Paid per usage | `OPENAI_API_KEY` env var |
 
-**All backends** extract video frames via ffmpeg — Claude always has direct visual access.
+**All backends** extract video frames via ffmpeg — Codex always has direct visual access.
 
 ## Architecture
 
 ```
 ┌───────────────────────────────────────────────────────┐
-│ Claude Code (your session)                            │
+│ Codex (your session)                                  │
 │                                                       │
-│  /watch-video  ──→  Skill: video-perception          │
+│  video request ──→  Skill: video-perception          │
 │                        │                              │
 │                        ▼                              │
 │                  MCP tool: video_watch                │
@@ -112,7 +136,7 @@ Claude adapts parameters automatically:
               │                 │
               └────────┬────────┘
                        ▼
-              Claude receives both
+              Codex receives both
 ```
 
 ## Requirements
@@ -126,17 +150,14 @@ Claude adapts parameters automatically:
 
 ## MCP Tools
 
-The plugin exposes 4 MCP tools:
+The server exposes 6 MCP tools:
 
 - `video_watch` — Extract frames + process audio (main tool)
+- `video_analyze` — Analyze video structure with ffmpeg filters before extraction
+- `video_detail` — Drill into specific cached or newly extracted moments
 - `video_info` — Get video metadata without processing
 - `video_configure` — Change settings
 - `video_setup` — Check and guide dependency installation
-
-## Slash Commands
-
-- `/watch-video <path> [question]` — Analyze a video
-- `/setup-video-vision` — Interactive configuration wizard
 
 ## Configuration
 
@@ -152,7 +173,9 @@ Settings are stored in `~/.claude-video-vision/config.json`:
   "frame_resolution": 512,
   "default_fps": "auto",
   "max_frames": 100,
-  "frame_describer_model": "sonnet"
+  "frame_describer_model": "sonnet",
+  "enable_index": false,
+  "session_max_age_days": 7
 }
 ```
 
@@ -160,7 +183,7 @@ Settings are stored in `~/.claude-video-vision/config.json`:
 
 ## Status
 
-**v1.0.0** — Initial release. Tested on macOS (Apple Silicon) with Local backend (whisper.cpp).
+**Codex fork: initial enablement.** Upstream MCP package is currently `claude-video-vision` v1.2.1. Tested on macOS (Apple Silicon) with local build, ffmpeg, and whisper.cpp.
 
 ## License
 
