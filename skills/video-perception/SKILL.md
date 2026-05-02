@@ -24,6 +24,9 @@ You have access to video understanding tools via the codex-video-vision MCP serv
    The MCP server downloads it with `yt-dlp` into its local cache, then uses
    the same ffmpeg frame/audio pipeline as local files. If setup fails because
    `yt-dlp` is missing, call `video_setup` and show the install command.
+   For audio, the server prefers YouTube subtitles/auto-captions first and
+   falls back to the configured transcription backend only when captions are
+   missing, empty, or suspiciously incomplete.
 
 1. Always start with `video_info` to get duration, resolution, and audio presence.
 
@@ -86,6 +89,7 @@ You have access to video understanding tools via the codex-video-vision MCP serv
 - Prefer `frame_mode: "images"` so Codex can inspect the actual frames.
 - Prefer local Whisper for first setup when `ffmpeg` and `whisper-cli` are available.
 - Use YouTube URLs directly; do not manually download them unless the MCP server reports a `yt-dlp` failure.
+- Treat `transcription_source: "youtube_subtitles"` as stronger than `youtube_auto_captions`; auto-captions can still have recognition errors.
 - Keep `enable_index: false` until cache behavior has been verified in the current Codex environment.
 - Avoid description mode unless a Codex-native frame description workflow has been explicitly configured.
 
