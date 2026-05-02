@@ -1,0 +1,30 @@
+{
+  "name": "codex-video-vision",
+  "version": "0.1.0",
+  "description": "Give Codex the ability to watch and understand videos through an MCP perception layer.",
+  "author": {
+    "name": "Mike Tuckman",
+    "url": "https://github.com/miketuckman"
+  },
+  "homepage": "https://github.com/miketuckman/codex-video-vision",
+  "repository": "https://github.com/miketuckman/codex-video-vision",
+  "license": "MIT",
+  "keywords": ["codex", "mcp", "video", "vision", "multimodal", "ffmpeg", "whisper"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.codex.json",
+  "interface": {
+    "displayName": "Codex Video Vision",
+    "shortDescription": "Watch and analyze local videos with Codex.",
+    "longDescription": "Extract frames with ffmpeg and pair them with timestamped audio transcription so Codex can inspect, summarize, and drill into video files.",
+    "developerName": "Mike Tuckman",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "MCP", "Vision"],
+    "websiteURL": "https://github.com/miketuckman/codex-video-vision",
+    "defaultPrompt": [
+      "Analyze this video file.",
+      "Summarize the first minute of this video.",
+      "Find the moment where the UI changes."
+    ],
+    "brandColor": "#2563EB"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "codex-video-vision": {
+    "command": "npx",
+    "args": ["-y", "claude-video-vision@latest"],
+    "startup_timeout_sec": 30,
+    "tool_timeout_sec": 600
+  }
+}

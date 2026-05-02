@@ -5,7 +5,7 @@ description: Use when the user mentions a video file (.mp4, .mov, .avi, .mkv, .w
 
 # Video Perception
 
-You have access to video understanding tools via the claude-video-vision MCP server.
+You have access to video understanding tools via the codex-video-vision MCP server.
 
 ## Available Tools
 
@@ -75,6 +75,13 @@ You have access to video understanding tools via the claude-video-vision MCP ser
 **view_sample:** Returns N evenly spaced frames from the extracted set. Use this to avoid flooding context with too many images.
 
 **skip_audio:** Set to true when you only need visual analysis.
+
+## Codex Defaults
+
+- Prefer `frame_mode: "images"` so Codex can inspect the actual frames.
+- Prefer local Whisper for first setup when `ffmpeg` and `whisper-cli` are available.
+- Keep `enable_index: false` until cache behavior has been verified in the current Codex environment.
+- Avoid description mode unless a Codex-native frame description workflow has been explicitly configured.
 
 ## Working with Results
 
