@@ -11,7 +11,11 @@ import { analyzeWithGeminiApi } from "../backends/gemini-api.js";
 import { transcribeWithWhisper } from "../backends/local.js";
 import { transcribeWithOpenAI } from "../backends/openai.js";
 import { parseHMS, shiftAudioResult } from "../utils/timestamps.js";
-import { resolveVideoInputDetailed } from "../utils/video-source.js";
+import {
+  buildCaptionAudioResult,
+  getCaptionFallbackReason,
+  resolveVideoInputDetailed,
+} from "../utils/video-source.js";
 import { getSessionDir, loadManifest, saveManifest, computeVideoHash } from "../session/manager.js";
 import { createManifest, mergeFrames, sampleFrameIndices } from "../session/manifest.js";
 import type { AudioResult, VideoWatchResult, Frame, Segment, SessionManifest } from "../types.js";
@@ -55,10 +59,6 @@ export function registerVideoWatch(server: McpServer): void {
     async (params) => {
       const config = loadConfig(CONFIG_PATH);
 
-      if (config.backend === "unconfigured" && !params.skip_audio) {
-        return { content: [{ type: "text", text: UNCONFIGURED_MESSAGE }] };
-      }
-
       const resolution = params.resolution || config.frame_resolution;
       const frameMode = params.frame_mode || config.frame_mode;
       const resolved = await resolveVideoInputDetailed(params.path);
@@ -76,6 +76,13 @@ export function registerVideoWatch(server: McpServer): void {
 
       // 1. Get metadata
       const metadata = await getVideoMetadata(safePath);
+      const captionFallbackReason = resolved.source?.type === "youtube"
+        ? getCaptionFallbackReason(resolved.captions, metadata.duration_seconds)
+        : null;
+
+      if (config.backend === "unconfigured" && !params.skip_audio && captionFallbackReason !== null) {
+        return { content: [{ type: "text", text: UNCONFIGURED_MESSAGE }] };
+      }
 
       // 2. Calculate fps
       const fps = params.fps === "auto"
@@ -122,6 +129,13 @@ export function registerVideoWatch(server: McpServer): void {
 
       if (params.skip_audio || !metadata.has_audio) {
         audioPromise = Promise.resolve({ backend: "none" as const, transcription: [], audio_tags: [], full_analysis: null });
+      } else if (captionFallbackReason === null && resolved.captions) {
+        audioPromise = Promise.resolve(
+          buildCaptionAudioResult(resolved.captions, {
+            startTime: params.start_time,
+            endTime: params.end_time,
+          }),
+        );
       } else if (config.backend === "gemini-api") {
         const audioDir = join(workDir, "audio");
         audioPromise = extractAudio(safePath, audioDir, {
@@ -152,6 +166,10 @@ export function registerVideoWatch(server: McpServer): void {
       }
 
       let [frames, rawAudio] = await Promise.all([framesPromise, audioPromise]);
+
+      if (captionFallbackReason !== null && rawAudio.backend !== "youtube-captions" && rawAudio.backend !== "none") {
+        rawAudio = { ...rawAudio, transcription_fallback_reason: captionFallbackReason };
+      }
 
       // 5. Align audio timestamps with the original video timeline.
       //    Backends return timestamps relative to the cropped audio, but frames

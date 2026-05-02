@@ -11,7 +11,7 @@ A Codex-ready fork of `claude-video-vision`. It extracts frames via ffmpeg and p
 ## Features
 
 - **Multimodal perception** — Codex sees video frames directly and reads audio transcriptions with timestamps
-- **YouTube URL support** — pass a YouTube URL and the MCP server downloads it with `yt-dlp`, preserving source metadata for context
+- **YouTube URL support** — pass a YouTube URL and the MCP server downloads it with `yt-dlp`, preserving source metadata and captions for context
 - **Flexible backends** — Choose between cloud APIs or fully local processing
 - **Adaptive extraction** — Codex adjusts fps, time range, and resolution based on your question
 - **Auto-installation** — Whisper models download automatically on first use

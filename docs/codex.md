@@ -8,6 +8,7 @@ This fork keeps the upstream MCP server mostly intact and adds Codex-facing setu
 - Codex can launch stdio MCP servers from `~/.codex/config.toml`.
 - The server returns text content plus JPEG image content for extracted video frames.
 - YouTube URLs are downloaded through `yt-dlp` and then analyzed through the same local video pipeline.
+- YouTube subtitles or auto-captions are used before local/API transcription when they are available and cover enough of the video.
 - Local Whisper is the recommended first backend for privacy and reliability.
 
 ## Local Clone Setup
@@ -115,9 +116,25 @@ Supported URL forms include:
 
 The MCP server uses `yt-dlp` to download the video to `~/.claude-video-vision/downloads/`.
 Tool responses include source context from YouTube metadata, including title, channel,
-duration, upload date, view count, and a truncated description when available.
+duration, upload date, view count, selected caption track, and a truncated description when available.
 Install it if `video_setup` reports it missing:
 
 ```bash
 brew install yt-dlp
 ```
+
+### Transcript Order
+
+For YouTube URLs, Codex Video Vision uses this order:
+
+1. Prefer manual YouTube subtitles when an English track is available.
+2. Use YouTube automatic captions when manual subtitles are not available.
+3. Fall back to the configured audio backend when captions are missing, empty, or cover too little of a longer video.
+
+The audio result labels the source:
+
+- `transcription_source: "youtube_subtitles"` for manual subtitles.
+- `transcription_source: "youtube_auto_captions"` for YouTube auto-captions.
+- Backend-specific labels for fallback transcription.
+
+This matters because manual subtitles are usually stronger evidence than auto-captions, while auto-captions are still much faster and cheaper than Whisper/API transcription.

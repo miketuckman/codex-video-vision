@@ -7,7 +7,11 @@ import { mkdirSync, rmSync, existsSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { loadConfig } from "../config.js";
-import { resolveVideoInputDetailed } from "../utils/video-source.js";
+import {
+  buildCaptionAudioResult,
+  getCaptionFallbackReason,
+  resolveVideoInputDetailed,
+} from "../utils/video-source.js";
 import { getVideoMetadata } from "../extractors/frames.js";
 import { extractAudio } from "../extractors/audio.js";
 import { analyzeWithGeminiApi } from "../backends/gemini-api.js";
@@ -210,8 +214,13 @@ export function registerVideoAnalyze(server: McpServer): void {
         // 7. Handle transcription separately (not an ffmpeg filter)
         if (filters.transcription && metadata.has_audio) {
           let audioResult: AudioResult;
+          const captionFallbackReason = resolved.source?.type === "youtube"
+            ? getCaptionFallbackReason(resolved.captions, metadata.duration_seconds)
+            : null;
 
-          if (config.backend === "gemini-api") {
+          if (captionFallbackReason === null && resolved.captions) {
+            audioResult = buildCaptionAudioResult(resolved.captions);
+          } else if (config.backend === "gemini-api") {
             const audioDir = join(workDir, "audio");
             const wavPath = await extractAudio(safePath, audioDir, {});
             audioResult = await analyzeWithGeminiApi(wavPath);
@@ -237,6 +246,10 @@ export function registerVideoAnalyze(server: McpServer): void {
               audio_tags: [],
               full_analysis: null,
             };
+          }
+
+          if (captionFallbackReason !== null && audioResult.backend !== "youtube-captions" && audioResult.backend !== "none") {
+            audioResult = { ...audioResult, transcription_fallback_reason: captionFallbackReason };
           }
 
           analysis.transcription = audioResult.transcription;
