@@ -7,6 +7,7 @@ This fork keeps the upstream MCP server mostly intact and adds Codex-facing setu
 - The MCP server is a Node.js stdio server.
 - Codex can launch stdio MCP servers from `~/.codex/config.toml`.
 - The server returns text content plus JPEG image content for extracted video frames.
+- YouTube URLs are downloaded through `yt-dlp` and then analyzed through the same local video pipeline.
 - Local Whisper is the recommended first backend for privacy and reliability.
 
 ## Local Clone Setup
@@ -83,15 +84,40 @@ Keep `enable_index` off until session-cache follow-up behavior is verified in yo
 3. Run `video_watch` against the fixture with `skip_audio: true`.
 4. Confirm Codex receives at least one frame as an image.
 5. Run one real video with audio after local Whisper is configured.
+6. Run one YouTube URL after confirming `yt-dlp` is installed.
 
 ## Workflow Guidance
 
 For videos longer than 30 seconds:
 
-1. Call `video_info`.
+1. Call `video_info`. For YouTube, pass the URL directly as `path`.
 2. Call `video_analyze` with `scene_changes`, `silence`, and `transcription` when audio is present.
 3. Use analysis and transcript timestamps to choose low-FPS broad segments and high-FPS short drill-down windows.
 4. Call `video_watch` with `view_sample` for long videos.
 5. Call `video_detail` for 3-5 second moments that need closer inspection.
 
 This keeps token usage under control while preserving visual detail where it matters.
+
+## YouTube URL Support
+
+You can ask Codex to analyze or summarize a YouTube video by URL:
+
+```text
+Analyze and summarize https://www.youtube.com/watch?v=...
+```
+
+Supported URL forms include:
+
+- `https://www.youtube.com/watch?v=...`
+- `https://youtu.be/...`
+- `https://www.youtube.com/shorts/...`
+- `https://www.youtube.com/live/...`
+
+The MCP server uses `yt-dlp` to download the video to `~/.claude-video-vision/downloads/`.
+Tool responses include source context from YouTube metadata, including title, channel,
+duration, upload date, view count, and a truncated description when available.
+Install it if `video_setup` reports it missing:
+
+```bash
+brew install yt-dlp
+```

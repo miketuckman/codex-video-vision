@@ -1,6 +1,6 @@
 ---
 name: video-perception
-description: Use when the user mentions a video file (.mp4, .mov, .avi, .mkv, .webm), asks to watch/analyze/review a video, or references video content in conversation
+description: Use when the user mentions a video file (.mp4, .mov, .avi, .mkv, .webm), a YouTube URL, asks to watch/analyze/review a video, or references video content in conversation
 ---
 
 # Video Perception
@@ -19,6 +19,11 @@ You have access to video understanding tools via the codex-video-vision MCP serv
 ## Workflow
 
 **IMPORTANT: You MUST follow these steps in order. Do NOT skip step 2.**
+
+0. If the user gives a YouTube URL, pass the URL directly as `path`.
+   The MCP server downloads it with `yt-dlp` into its local cache, then uses
+   the same ffmpeg frame/audio pipeline as local files. If setup fails because
+   `yt-dlp` is missing, call `video_setup` and show the install command.
 
 1. Always start with `video_info` to get duration, resolution, and audio presence.
 
@@ -80,6 +85,7 @@ You have access to video understanding tools via the codex-video-vision MCP serv
 
 - Prefer `frame_mode: "images"` so Codex can inspect the actual frames.
 - Prefer local Whisper for first setup when `ffmpeg` and `whisper-cli` are available.
+- Use YouTube URLs directly; do not manually download them unless the MCP server reports a `yt-dlp` failure.
 - Keep `enable_index: false` until cache behavior has been verified in the current Codex environment.
 - Avoid description mode unless a Codex-native frame description workflow has been explicitly configured.
 

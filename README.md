@@ -11,6 +11,7 @@ A Codex-ready fork of `claude-video-vision`. It extracts frames via ffmpeg and p
 ## Features
 
 - **Multimodal perception** — Codex sees video frames directly and reads audio transcriptions with timestamps
+- **YouTube URL support** — pass a YouTube URL and the MCP server downloads it with `yt-dlp`, preserving source metadata for context
 - **Flexible backends** — Choose between cloud APIs or fully local processing
 - **Adaptive extraction** — Codex adjusts fps, time range, and resolution based on your question
 - **Auto-installation** — Whisper models download automatically on first use
@@ -91,6 +92,8 @@ Just mention a video file — the Codex skill will guide the workflow:
 > "analyze this video for me: ~/Downloads/demo.mp4"
 >
 > "take a look at the first second of ~/videos/bug-report.mov"
+>
+> "analyze and summarize this YouTube video: https://www.youtube.com/watch?v=..."
 
 Codex adapts parameters automatically:
 - "the first second" → extracts at original fps from `00:00:00` to `00:00:01`
@@ -143,6 +146,7 @@ Codex adapts parameters automatically:
 
 - **Node.js 20+** (for the MCP server)
 - **ffmpeg** (auto-detected, install instructions provided by setup wizard)
+- **yt-dlp** for YouTube URLs (`brew install yt-dlp` on macOS)
 - **Backend-specific**:
   - Gemini API: free API key from [ai.google.dev](https://ai.google.dev/gemini-api/docs/api-key)
   - Local: `brew install whisper-cpp` (macOS) or equivalent
